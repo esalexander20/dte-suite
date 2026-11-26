@@ -35,6 +35,18 @@ class DteSigningServiceTest extends TestCase
     // In CI, inject via SIGNING_TEST_PRIVATE_KEY / SIGNING_TEST_PUBLIC_KEY env.
     // -------------------------------------------------------------------------
 
+    /**
+     * Keys are loaded at runtime from tests/fixtures/ (gitignored) or the
+     * SIGNING_TEST_PRIVATE_KEY / SIGNING_TEST_PUBLIC_KEY env variables.
+     * Generate the fixture keypair with:
+     *
+     *   openssl genrsa -out tests/fixtures/dte_private.pem 4096
+     *   openssl rsa -in tests/fixtures/dte_private.pem \
+     *               -pubout -out tests/fixtures/dte_public.pem
+     */
+    private const PRIVATE_KEY_FIXTURE = __DIR__ . '/../fixtures/dte_private.pem';
+    private const PUBLIC_KEY_FIXTURE  = __DIR__ . '/../fixtures/dte_public.pem';
+
     private const PRIVATE_KEY_PEM = '-----BEGIN RSA PRIVATE KEY-----
 REPLACE_WITH_REAL_RSA_PRIVATE_KEY_PEM_CONTENT
 -----END RSA PRIVATE KEY-----';
@@ -209,19 +221,43 @@ REPLACE_WITH_REAL_RSA_PUBLIC_KEY_PEM_CONTENT
     // -------------------------------------------------------------------------
 
     /**
-     * Load the private key from env variable or fall back to the class constant.
+     * Load the private key: env variable → tests/fixtures/dte_private.pem →
+     * class constant placeholder (causes skip).
      */
     private function resolvePrivateKey(): string
     {
-        return getenv('SIGNING_TEST_PRIVATE_KEY') ?: self::PRIVATE_KEY_PEM;
+        if ($env = getenv('SIGNING_TEST_PRIVATE_KEY')) {
+            return $env;
+        }
+
+        return $this->loadFixtureKey(self::PRIVATE_KEY_FIXTURE) ?? self::PRIVATE_KEY_PEM;
     }
 
     /**
-     * Load the public key from env variable or fall back to the class constant.
+     * Load the public key: env variable → tests/fixtures/dte_public.pem →
+     * class constant placeholder (causes skip).
      */
     private function resolvePublicKey(): string
     {
-        return getenv('SIGNING_TEST_PUBLIC_KEY') ?: self::PUBLIC_KEY_PEM;
+        if ($env = getenv('SIGNING_TEST_PUBLIC_KEY')) {
+            return $env;
+        }
+
+        return $this->loadFixtureKey(self::PUBLIC_KEY_FIXTURE) ?? self::PUBLIC_KEY_PEM;
+    }
+
+    /**
+     * Read a PEM key from a fixture file, or null if the file does not exist.
+     */
+    private function loadFixtureKey(string $path): ?string
+    {
+        if (is_file($path) && filesize($path) > 0) {
+            $contents = file_get_contents($path);
+
+            return $contents === false ? null : trim($contents);
+        }
+
+        return null;
     }
 
     /**
