@@ -10,16 +10,6 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: test
-          MYSQL_DATABASE: dte_suite_test
-        ports:
-          - 3306
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
-
     steps:
       - uses: actions/checkout@v4
 
@@ -34,18 +24,11 @@ jobs:
         run: |
           composer install --prefer-dist --no-interaction --no-progress
 
+      - name: Create .env from example
+        run: cp .env.example .env
+
       - name: Generate application key
         run: php artisan key:generate --ansi
-
-      - name: Run database migrations
-        env:
-          DB_CONNECTION: mysql
-          DB_HOST: 127.0.0.1
-          DB_PORT: ${{ job.services.mysql.ports[3306] }}
-          DB_DATABASE: dte_suite_test
-          DB_USERNAME: root
-          DB_PASSWORD: test
-        run: php artisan migrate
 
       - name: Generate test RSA keypair (4096-bit)
         run: |
