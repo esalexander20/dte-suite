@@ -100,7 +100,7 @@ class DteControllerTest extends TestCase
     {
         // Provide a signing key config so the endpoint can sign.
         Config::set('dte.signing_private_key', file_get_contents(
-            __DIR__ . '/../tests/fixtures/dte_private.pem'
+            __DIR__ . '/../fixtures/dte_private.pem'
         ));
 
         $response = $this->postJson('/api/dte/transmit', [
@@ -184,7 +184,7 @@ class DteControllerTest extends TestCase
     {
         // Sign and persist a document first.
         Config::set('dte.signing_private_key', file_get_contents(
-            __DIR__ . '/../tests/fixtures/dte_private.pem'
+            __DIR__ . '/../fixtures/dte_private.pem'
         ));
 
         $transmit = $this->postJson('/api/dte/transmit', [
