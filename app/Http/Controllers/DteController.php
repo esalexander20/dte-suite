@@ -123,6 +123,7 @@ class DteController extends Controller
             'jws'         => $jws,
             'document_id' => $document->id,
             'mh_response_code' => $transmissionResult['mh_response_code'],
+            'mh_sello_recibido' => $transmissionResult['mh_sello_recibido'],
             'accepted'    => $transmissionResult['accepted'],
         ], 201);
     }
