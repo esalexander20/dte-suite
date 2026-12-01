@@ -254,7 +254,7 @@ class DteControllerTest extends TestCase
 
         // The transmission service should be called and document status updated
         // With our mock returning accepted, the document should end up 'accepted'
-        $this->assertStatus(201, $response);
+        $response->assertStatus(201);
         $json = $response->json();
 
         // Verify the MH integration result
@@ -333,7 +333,7 @@ class DteControllerTest extends TestCase
             'issued_at'     => '2026-11-26T14:30:00',
         ]);
 
-        $this->assertStatus(201, $response);
+        $response->assertStatus(201);
         $json = $response->json();
 
         // Verify the MH integration rejection result
