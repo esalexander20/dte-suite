@@ -77,8 +77,17 @@ class DteControllerTest extends TestCase
             __DIR__ . '/../fixtures/dte_private.pem'
         ));
 
+        $tenant = Tenant::create([
+            'name'              => 'Test Business SA',
+            'nit'               => '12345678-9',
+            'nrc'               => '1234567-8',
+            'economic_activity' => '4520',
+            'municipality_code' => '0101',
+            'is_active'         => true,
+        ]);
+
         $response = $this->postJson('/api/dte/transmit', [
-            'tenant_id'     => 1,
+            'tenant_id'     => $tenant->id,
             'document_type' => '01',
             'payload'       => $this->samplePayload,
             'folio'         => '000000001',
@@ -155,18 +164,30 @@ class DteControllerTest extends TestCase
         Config::set('dte.api_user', 'test_user');
         Config::set('dte.api_password', 'test_pass_123!');
 
+        $tenant = Tenant::create([
+            'name'              => 'Test Business SA',
+            'nit'               => '12345678-9',
+            'nrc'               => '1234567-8',
+            'economic_activity' => '4520',
+            'municipality_code' => '0101',
+            'is_active'         => true,
+        ]);
+
         $response = $this->postJson('/api/dte/transmit', [
-            'tenant_id'     => 1,
+            'tenant_id'     => $tenant->id,
             'document_type' => '01',
             'payload'       => $this->samplePayload,
             'folio'         => '000000001',
             'issued_at'     => '2026-11-26T14:30:00',
         ]);
 
-        // Note: MH API is not actually called; this test verifies the integration
-        // path where credentials are provided. The MHTransmissionService will
-        // attempt authentication and return 'signed' status if credentials are
-        // valid, or fallback if not. See MHTransmissionService::transmitDocument().
+        // Note: MH API is not actually called (no credentials in CI).
+        // The MHTransmissionService will attempt authentication and return
+        // 'signed' status when credentials are invalid/unreachable.
+        $response->assertStatus(201);
+        $json = $response->json();
+        $this->assertEquals('signed', $json['status']);
+        $this->assertNotEmpty($json['jws']);
     }
 
     /** @test */
@@ -177,13 +198,11 @@ class DteControllerTest extends TestCase
             __DIR__ . '/../fixtures/dte_private.pem'
         ));
 
-        // Mock the MHTransmissionService to simulate successful MH reception
+        // Mock the MHTransmissionService to simulate successful MH reception.
+        // Use with() to match the signature: transmitDocument(DteDocument, string).
         $mock = \Mockery::mock(MHTransmissionService::class);
         $mock->shouldReceive('transmitDocument')
-            ->withArguments(
-                fn ($document) => $document->status === 'signed',
-                'dummy.jws.header.payload.signature.three.segments'
-            )
+            ->with(\Mockery::type(DteDocument::class), \Mockery::type('string'))
             ->andReturn([
                 'accepted'            => true,
                 'mh_response_code'    => '001',
@@ -191,16 +210,8 @@ class DteControllerTest extends TestCase
                 'status'              => 'accepted',
             ]);
 
-        // Inject the mock into the controller via reflection or direct test construction
-        // We'll create the controller manually with the mocked dependency
-        $controller = $this->app->make(\App\Http\Controllers\DteController::class);
-        // The controller depends on MHTransmissionService from the container.
-        // We'll use Laravel's test bindings to replace it.
-
-        // Instead, let's test via the actual POST endpoint but with a special test flag
-        // We'll temporarily bind the mock in the container
-        $container = app();
-        $container->instance(MHTransmissionService::class, $mock);
+        // Bind mock into container so the controller resolves it
+        app()->instance(MHTransmissionService::class, $mock);
 
         $tenant = Tenant::factory()->create([
             'name' => 'Test Business SA',
@@ -271,13 +282,15 @@ class DteControllerTest extends TestCase
         // Mock the MHTransmissionService to simulate MH rejection
         $mock = \Mockery::mock(MHTransmissionService::class);
         $mock->shouldReceive('transmitDocument')
-            ->withAnyArguments()
+            ->withAnyArgs()
             ->andReturn([
                 'accepted'            => false,
                 'mh_response_code'    => 'ERROR_CODIGO',
                 'mh_sello_recibido'   => null,
                 'status'              => 'rejected',
             ]);
+
+        $mock; // bind to container via previous $container = app() pattern
 
         $container = app();
         $container->instance(MHTransmissionService::class, $mock);
