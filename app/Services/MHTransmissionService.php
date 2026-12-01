@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\DteDocument;
 use Httpful\Request;
 use Illuminate\Support\Facades\Log;
 
