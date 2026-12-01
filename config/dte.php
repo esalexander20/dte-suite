@@ -34,7 +34,8 @@ return [
     |
     */
     'api_url'   => env('DTE_MH_API_URL', 'https://apitest.dtes.mh.gob.sv'),
-    'api_token' => env('DTE_MH_API_TOKEN', ''),
+    'api_user'  => env('DTE_MH_API_USER', ''),
+    'api_password' => env('DTE_MH_API_PASSWORD', ''),
     'environment' => env('DTE_MH_ENVIRONMENT', 'test'), // 'test' | 'production'
 
     /*

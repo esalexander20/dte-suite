@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\DteDocument;
 use App\Models\Tenant;
 use App\Services\DteSigningService;
+use App\Services\MHTransmissionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,8 @@ class DteController extends Controller
      * @param DteSigningService $signingService Injected JWS signing service.
      */
     public function __construct(
-        private readonly DteSigningService $signingService
+        private readonly DteSigningService $signingService,
+        private readonly MHTransmissionService $transmissionService
     ) {}
 
     // -------------------------------------------------------------------------
@@ -102,14 +104,26 @@ class DteController extends Controller
             ]);
         });
 
-        // NOTE (B-020): Actual MH API transmission (nategood/httpful call) will
-        // be dispatched here as a queued job. For the MVP skeleton, we return
-        // the signed JWS immediately without hitting MH.
+        // --- Transmit to MH ---------------------------------------------------
+        $transmissionResult = $this->transmissionService->transmitDocument(
+            $document,
+            $jws
+        );
+
+        // Update document status from MH response
+        $document->update([
+            'status'              => $transmissionResult['status'],
+            'mh_response_code'    => $transmissionResult['mh_response_code'],
+            'mh_sello_recibido'   => $transmissionResult['mh_sello_recibido'],
+            'transmitted_at'      => now(),
+        ]);
 
         return response()->json([
-            'status'      => $document->status,
+            'status'      => $transmissionResult['status'],
             'jws'         => $jws,
             'document_id' => $document->id,
+            'mh_response_code' => $transmissionResult['mh_response_code'],
+            'accepted'    => $transmissionResult['accepted'],
         ], 201);
     }
 
