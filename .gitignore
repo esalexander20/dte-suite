@@ -1,1 +1,7 @@
 tests/fixtures/
+/vendor/
+/node_modules/
+/.env
+/.phpunit.cache/
+/storage/
+/bootstrap/cache/*.php
